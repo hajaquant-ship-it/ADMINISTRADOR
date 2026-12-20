@@ -71,7 +71,7 @@ function onKey(e){const tg=e.target;if(tg.closest&&tg.closest('input,textarea,se
 function bInit(){cv=$('#cv');world=$('#world');itemsEl=$('#items');framesEl=$('#frames');wires=$('#wires');ov=$('#ov');
  cv.addEventListener('pointerdown',onDown);cv.addEventListener('pointermove',onMove);cv.addEventListener('pointerup',onUp);cv.addEventListener('pointercancel',onUp);
  cv.addEventListener('dblclick',e=>{if(e.target.closest('.fl,#mini,.lk'))return;const l=e.target.closest('.clb,.cn');if(l){const c=B().conns.find(x=>x.id===l.dataset.c);if(c)editLabel(c);return}
-  const el=e.target.closest('.it');if(el){bEdit(el.dataset.id);return}if(BD.tool!=='select')return;const[wx,wy]=toW(e.clientX,e.clientY);hp();const it=bCreate('sticky',wx,wy);BD.sel=[it.id];commit();bEdit(it.id)});
+  const el=e.target.closest('.it');if(el)bEdit(el.dataset.id)});
  cv.addEventListener('wheel',e=>{if(e.target.closest('.fl'))return;e.preventDefault();const r=cv.getBoundingClientRect();
   if(e.ctrlKey||(!e.shiftKey&&Math.abs(e.deltaX)<1))zoomAt(BD.view.k*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top);
   else{BD.view.x-=e.shiftKey?e.deltaY:e.deltaX;BD.view.y-=e.shiftKey?0:e.deltaY;applyView()}},{passive:false});
@@ -86,6 +86,6 @@ function bInit(){cv=$('#cv');world=$('#world');itemsEl=$('#items');framesEl=$('#
  $('#quick').innerHTML=`<button class="sw" id="qc" data-tip="Cor da nota" style="background:${SY}"></button><input id="qi" placeholder="Digite uma ideia e aperte Enter para virar nota no quadro…" autocomplete="off"><button class="ib" id="qb">${ic('plus')}</button>`;
  $('#qi').onkeydown=e=>{if(e.key==='Enter'){quickAdd(e.target.value);e.target.value=''}};$('#qb').onclick=()=>{quickAdd($('#qi').value);$('#qi').value='';$('#qi').focus()};
  $('#qc').onclick=e=>pop(e.currentTarget,swatches(STK),v=>{BD.qc=v;$('#qc').style.background=v});
- $('#bempty').innerHTML=`<div>${ic('spark',30)}<b>Quadro vazio</b><small>Dê dois cliques para criar uma nota, use as ferramentas à esquerda ou comece com um modelo.</small><button class="btn pri" onclick="tplModal()">${ic('tpl',16)} Ver modelos</button></div>`;
+ $('#bempty').innerHTML=`<div>${ic('spark',30)}<b>Quadro vazio</b><small>Use as ferramentas à esquerda para criar notas e formas, ou comece com um modelo.</small><button class="btn pri" onclick="tplModal()">${ic('tpl',16)} Ver modelos</button></div>`;
  setTool('select');new ResizeObserver(()=>{drawOv();bMini()}).observe(cv)}
 function bLoad(){BD.sel=[];BD.cs=null;BD.edit=null;const b=B();bRender();if(b.view&&b.view.k){BD.view={...b.view};applyView()}else bFit()}

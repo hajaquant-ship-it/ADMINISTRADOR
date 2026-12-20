@@ -1,0 +1,66 @@
+'use strict';
+/* Programa v2 · cabeçalho, empresas, quadros, busca, backup, celular */
+const mob=()=>matchMedia('(max-width:900px)').matches;
+function applyTheme(){document.documentElement.dataset.theme=S.theme==='dark'?'dark':'light'}
+function toggleTheme(){S.theme=S.theme==='dark'?'light':'dark';applyTheme();save();renderHead();bRender()}
+function applyPanels(){const a=$('#app');a.classList.toggle('lp-off',!S.lo);a.classList.toggle('rp-off',!S.ro);const l=$('#lpBtn'),r=$('#rpBtn');l&&l.classList.toggle('on',!!S.lo);r&&r.classList.toggle('on',!!S.ro)}
+function openPanel(s){if(mob()){$('#app').classList.toggle('m-l',s==='l');$('#app').classList.toggle('m-r',s==='r');mnav()}else{if(s==='l')S.lo=1;else S.ro=1;applyPanels()}}
+function closePanel(s){if(mob()){$('#app').classList.remove('m-l','m-r');mnav()}else{if(s==='l')S.lo=0;else S.ro=0;applyPanels();save()}}
+function renderHead(){const c=C(),b=B();document.documentElement.style.setProperty('--ac',c.color);$('meta[name=theme-color]')?.setAttribute('content',c.color);document.title=b.name+' · '+c.name+' — Programa';
+ $('#hl').innerHTML=`<button class="logo" id="lgo" title="Programa">${c.name.trim()[0]||'P'}</button><button class="hbtn" id="coBtn" title="Trocar empresa"><b>${esc(c.name)}</b>${ic('chevron',14)}</button><i class="hsep"></i><button class="hbtn" id="bdBtn" title="Quadros desta empresa">${ic('tpl',15)}<span>${esc(b.name)}</span>${ic('chevron',14)}</button><span class="saved" id="saved">${ic('check',13)}Salvo</span>`;
+ $('#hr').innerHTML=`<button class="ib" id="srBtn" data-tip="Buscar (Ctrl+K)">${ic('search')}</button><button class="ib" id="lpBtn" data-tip="Gestão: tarefas, arquivos…">${ic('pl')}</button><button class="ib" id="rpBtn" data-tip="Resultados: métricas, metas…">${ic('pr')}</button><button class="ib" id="thBtn" data-tip="Tema claro/escuro">${ic(S.theme==='dark'?'sun':'moon')}</button><button class="ib" id="mnBtn" data-tip="Menu">${ic('menu')}</button>`;
+ $('#lpCo').textContent=$('#rpCo').textContent=c.name;applyPanels()}
+function renderAll(){renderHead();renderLeft();renderRight();mnav();requestAnimationFrame(()=>bLoad())}
+function switchCo(id){S.cur=id;NOTE=null;MM=CM=null;save();renderAll()}
+function switchBoard(id){C().bid=id;save();renderHead();bLoad()}
+function coMenu(a){pop(a,S.companies.map(c=>`<button class="mi${c.id===S.cur?' on':''}" data-v="go:${c.id}"><i class="cdot" style="background:${c.color}"></i>${esc(c.name)}<small>${c.boards.length} quadro(s)</small></button>`).join('')+`<div class="msep"></div><button class="mi" data-v="edit">${ic('edit',16)}Editar empresa atual</button><button class="mi" data-v="new">${ic('plus',16)}Nova empresa</button>`,
+ v=>{if(v.startsWith('go:'))switchCo(v.slice(3));else coModal(v==='edit'?C():null)})}
+function coModal(c){let col=c?c.color:CCOL[S.companies.length%CCOL.length];
+ modal(mhead(c?'Editar empresa':'Nova empresa','home')+`<div class="form"><label>Nome<input id="coN" value="${esc(c?c.name:'')}" placeholder="Nome da empresa" autofocus></label><label>Cor da marca<div class="crow" id="coC">${CCOL.map(k=>`<button class="sw big${k===col?' on':''}" data-c="${k}" style="background:${k}"></button>`).join('')}<input type="color" id="coX" value="${col}" title="Outra cor"></div></label>
+ ${c?'':`<label class="tgl"><input type="checkbox" id="coT" checked> Começar com o passo a passo “Etapas do produto” no quadro</label>`}</div>
+ <div class="mf">${c&&S.companies.length>1?`<button class="btn danger" id="coD">${ic('trash',15)} Excluir</button>`:''}<span class="grow"></span><button class="btn" data-close>Cancelar</button><button class="btn pri" id="coOk">${c?'Salvar':'Criar empresa'}</button></div>`,460);
+ const pick=k=>{col=k;$$('#coC [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===k))};$('#coC').onclick=e=>{const b=e.target.closest('[data-c]');if(b)pick(b.dataset.c)};$('#coX').oninput=e=>pick(e.target.value);
+ if($('#coD'))$('#coD').onclick=()=>{if(!confirm('Excluir “'+c.name+'” e TODOS os dados dela? Isso não pode ser desfeito.'))return;S.companies=S.companies.filter(x=>x!==c);S.cur=S.companies[0].id;save();closeModal();renderAll()};
+ $('#coOk').onclick=()=>{const n=$('#coN').value.trim();if(!n)return $('#coN').focus();if(c){c.name=n;c.color=col}else{const nc=mkCo(n,col);if($('#coT').checked)mkBoard(nc,'Etapas do produto','produto');else mkBoard(nc,'Quadro 1');fixCo(nc);S.companies.push(nc);S.cur=nc.id}save();closeModal();renderAll()}}
+function bdMenu(a){const c=C();pop(a,c.boards.map(b=>`<button class="mi${b.id===c.bid?' on':''}" data-v="go:${b.id}">${ic('tpl',15)}${esc(b.name)}<small>${b.items.length}</small></button>`).join('')+`<div class="msep"></div><button class="mi" data-v="new">${ic('plus',16)}Novo quadro em branco</button><button class="mi" data-v="tpl">${ic('spark',16)}Novo a partir de modelo</button><button class="mi" data-v="ren">${ic('edit',16)}Renomear este quadro</button><button class="mi" data-v="dup">${ic('copy',16)}Duplicar este quadro</button>${c.boards.length>1?`<button class="mi danger" data-v="del">${ic('trash',16)}Excluir este quadro</button>`:''}`,
+ v=>{const b=B();if(v.startsWith('go:'))return switchBoard(v.slice(3));if(v==='new')return ask('Nome do novo quadro','Quadro '+(c.boards.length+1),n=>{mkBoard(c,n.trim()||'Quadro');save();renderHead();bLoad()});if(v==='tpl')return tplModal();
+  if(v==='ren')return ask('Renomear quadro',b.name,n=>{if(n.trim()){b.name=n.trim();save();renderHead()}});
+  if(v==='dup'){const nb=JSON.parse(JSON.stringify(b));nb.id=uid();nb.name=b.name+' (cópia)';c.boards.push(nb);c.bid=nb.id;save();renderHead();bLoad();return}
+  if(v==='del'&&confirm('Excluir o quadro “'+b.name+'”?')){c.boards=c.boards.filter(x=>x!==b);c.bid=c.boards[0].id;save();renderHead();bLoad()}})}
+let CR=[],CI=0;
+function palette(){modal(`<div class="cmdi">${ic('search',20)}<input id="cq" placeholder="Buscar tarefas, notas, itens do quadro, arquivos… ou um comando" autocomplete="off" autofocus><kbd>Esc</kbd></div><div id="cr" class="cr"></div>`,640,'cmdbox');
+ const run=q=>{q=q.toLowerCase().trim();const R=[],add=(i,t,s,f)=>{if(R.length<50)R.push({i,t,s,f})},has=x=>String(x||'').toLowerCase().includes(q);
+  [['plus','Nova tarefa',()=>{S.lt='tasks';openPanel('l');renderLeft();setTimeout(()=>$('#tIn')&&$('#tIn').focus(),80)}],['note','Nova nota',()=>{openPanel('l');newNote()}],['sticky','Nova nota adesiva no quadro',()=>{setTool('sticky');toast('Clique no quadro para colocar a nota')}],['tpl','Modelos de quadro',tplModal],['plus','Novo quadro',()=>bdMenu($('#bdBtn'))],['home','Nova empresa',()=>coModal(null)],['moon','Alternar tema claro/escuro',toggleTheme],['dl','Exportar backup',exportB],['ul','Importar backup',()=>$('#impF').click()],['key','Atalhos do teclado',shortcuts]].forEach(a=>{if(!q||has(a[1]))add(a[0],a[1],'Comando',a[2])});
+  S.companies.forEach(c=>{if(c.id!==S.cur&&(!q||has(c.name)))add('home','Ir para '+c.name,'Empresa',()=>switchCo(c.id))});
+  if(q)S.companies.forEach(c=>{const go=()=>{if(c.id!==S.cur)switchCo(c.id)};
+   c.boards.forEach(b=>{if(has(b.name))add('tpl',b.name,'Quadro · '+c.name,()=>{go();switchBoard(b.id)});b.items.forEach(i=>{if(has(i.tx))add(i.ty==='sticky'?'sticky':i.ty==='frame'?'frame':'rect',i.tx.replace(/\s+/g,' ').slice(0,90),b.name+' · '+c.name,()=>{go();if(C().bid!==b.id)switchBoard(b.id);setTimeout(()=>focusItem(i.id),60)})})});
+   c.tasks.forEach(t=>{if(has(t.t)||has(t.nt))add('check',t.t,'Tarefa · '+c.name,()=>{go();taskModal(t,c)})});
+   c.notes.forEach(n=>{if(has(n.t)||has(n.b))add('note',n.t||'Sem título','Nota · '+c.name,()=>{go();NOTE=n.id;S.lt='notes';openPanel('l');renderLeft()})});
+   c.files.forEach(f=>{if(has(f.name))add('folder',f.name,'Arquivo · '+c.name,()=>{go();S.lt='files';openPanel('l');renderLeft()})});
+   c.products.forEach(p=>{if(has(p.n))add('box',p.n,'Produto · '+c.name,()=>{go();S.rt='products';openPanel('r');renderRight()})});
+   c.posts.forEach(p=>{if(has(p.t))add('cal',p.t,'Conteúdo · '+c.name,()=>{go();postModal(p)})})});
+  CR=R;CI=0;$('#cr').innerHTML=R.map((r,i)=>`<button class="cri${i?'':' on'}" data-i="${i}">${ic(r.i,16)}<span>${esc(r.t)}</span><small>${esc(r.s)}</small></button>`).join('')||'<p class="mu pad">Nada encontrado.</p>'};
+ run('');$('#cq').oninput=e=>run(e.target.value);
+ $('#cq').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();CI=Math.max(0,Math.min(CR.length-1,CI+(e.key==='ArrowDown'?1:-1)));$$('.cri').forEach((b,i)=>b.classList.toggle('on',i===CI));$$('.cri')[CI]?.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'&&CR[CI]){closeModal();CR[CI].f()}};
+ $('#cr').onclick=e=>{const b=e.target.closest('.cri');if(b){closeModal();CR[+b.dataset.i].f()}}}
+function exportB(){const bl=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='programa-backup-'+todayS()+'.json';a.click();toast(ic('dl',16)+' Backup exportado')}
+function importB(f){f.text().then(t=>{try{const d=JSON.parse(t);if(!d.companies||!d.companies.length)throw 0;if(!confirm('Substituir todos os dados atuais pelo backup?'))return;S=d;S.companies.forEach(fixCo);if(!S.companies.find(c=>c.id===S.cur))S.cur=S.companies[0].id;save();applyTheme();renderAll();toast('✅ Backup importado')}catch(_){toast('⚠️ Arquivo de backup inválido')}})}
+function shortcuts(){const K=[['V','Selecionar'],['H / Espaço','Mover a tela'],['N','Nota adesiva'],['R / O','Retângulo / elipse'],['T','Texto'],['L','Conector'],['F','Área (frame)'],['Duplo clique','Criar nota / editar texto'],['Enter','Editar item selecionado'],['Tab','Criar item ligado à direita'],['Shift + Tab','Criar item ligado abaixo'],['Ctrl + Z / Y','Desfazer / refazer'],['Ctrl + C / V / D','Copiar / colar / duplicar'],['Delete','Excluir'],['Setas','Mover 1px (Shift: 10px)'],['Shift + arrastar','Selecionar área'],['Roda / pinça','Zoom'],['Shift + 1','Ver tudo'],['Ctrl + K','Buscar']];
+ modal(mhead('Atalhos','key')+`<div class="keys">${K.map(([k,d])=>`<div><kbd>${k}</kbd><span>${d}</span></div>`).join('')}</div><p class="mu sm" style="margin-top:12px">Dica: passe o mouse num item selecionado e arraste as bolinhas azuis para ligar a outro item, ou clique nelas para criar o próximo.</p>`,560)}
+function mainMenu(a){pop(a,`<button class="mi" data-v="tpl">${ic('tpl',16)}Modelos de quadro</button><button class="mi" data-v="exp">${ic('dl',16)}Exportar backup</button><button class="mi" data-v="imp">${ic('ul',16)}Importar backup</button><button class="mi" data-v="keys">${ic('key',16)}Atalhos do teclado</button><div class="msep"></div><button class="mi danger" data-v="reset">${ic('trash',16)}Restaurar dados de exemplo</button>`,
+ v=>{if(v==='tpl')tplModal();if(v==='exp')exportB();if(v==='imp')$('#impF').click();if(v==='keys')shortcuts();if(v==='reset'&&confirm('Apagar tudo e voltar ao exemplo? Exporte um backup antes.')){S=seed();save();applyTheme();renderAll()}})}
+function mnav(){const a=$('#app'),s=a.classList.contains('m-l')?'l':a.classList.contains('m-r')?'r':'b';$('#mnav').innerHTML=[['l','pl','Gestão'],['b','tpl','Quadro'],['r','chart','Resultados'],['s','search','Buscar']].map(([k,i,n])=>`<button class="${k===s?'on':''}" data-m="${k}">${ic(i,20)}<span>${n}</span></button>`).join('')}
+function appInit(){load();applyTheme();bInit();
+ $$('[data-close-panel]').forEach(b=>{b.innerHTML=ic('x');b.onclick=()=>closePanel(b.dataset.closePanel)});
+ $('#lpTabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.lt=b.dataset.t;NOTE=null;save();renderLeft()}};
+ $('#rpTabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){S.rt=b.dataset.t;save();renderRight()}};
+ $('#hl').onclick=e=>{if(e.target.closest('#coBtn,#lgo'))coMenu($('#coBtn'));else if(e.target.closest('#bdBtn'))bdMenu($('#bdBtn'))};
+ $('#hr').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='srBtn')palette();if(b.id==='thBtn')toggleTheme();if(b.id==='mnBtn')mainMenu(b);if(b.id==='lpBtn'){S.lo=S.lo?0:1;applyPanels();save()}if(b.id==='rpBtn'){S.ro=S.ro?0:1;applyPanels();save()}};
+ $('#mnav').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(m==='s')return palette();if(m==='b')closePanel();else openPanel(m)};
+ $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});$('#modal').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeModal()});
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}else if(e.key==='Escape'){if($('#modal').classList.contains('on'))closeModal();closePop()}else if(e.key==='?'&&!e.target.closest('input,textarea,[contenteditable="true"]')&&!$('#modal').classList.contains('on'))shortcuts()});
+ $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};$('#impF').onchange=e=>{if(e.target.files[0])importB(e.target.files[0]);e.target.value=''};
+ window.onSaved=()=>{const s=$('#saved');if(!s)return;s.classList.add('on');clearTimeout(window._sv);window._sv=setTimeout(()=>s.classList.remove('on'),1400)};
+ window.addEventListener('resize',()=>{if(!mob())$('#app').classList.remove('m-l','m-r');mnav()});
+ if(mob()){S.lo=S.lo;$('#app').classList.add('nt')}renderAll();setTimeout(()=>$('#app').classList.remove('nt'),400)}
+appInit();

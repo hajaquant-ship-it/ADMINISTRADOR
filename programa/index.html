@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Programa — Central das Empresas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/programa/style.css">
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo"><i></i>Programa</div>
+  <div class="companies" id="companies"></div>
+  <button class="btn sm" id="addCompany">+ Empresa</button>
+  <button class="icon hide-m" id="menuBtn" title="Backup e configurações">⋯</button>
+</header>
+<main>
+  <!-- ESQUERDA -->
+  <aside id="left">
+    <div class="tabs" data-side="left">
+      <button class="tab on" data-pane="files">Arquivos</button>
+      <button class="tab" data-pane="tasks">Tarefas</button>
+      <button class="tab" data-pane="zero">Do zero</button>
+    </div>
+    <div class="pane on" id="pane-files"></div>
+    <div class="pane" id="pane-tasks"></div>
+    <div class="pane" id="pane-zero"></div>
+  </aside>
+
+  <!-- CENTRO -->
+  <section id="center">
+    <div class="ctool" id="ctool">
+      <button class="btn sm" data-act="child">+ Ramo</button>
+      <button class="btn sm" data-act="sibling">+ Irmão</button>
+      <button class="btn sm" data-act="note">+ Nota</button>
+      <button class="btn sm" data-act="edit">Editar</button>
+      <span id="swatches" class="row"></span>
+      <button class="btn sm" data-act="task">→ Tarefa</button>
+      <button class="btn sm" data-act="del" style="color:var(--bad)">Excluir</button>
+    </div>
+    <div id="world"><svg id="edges"></svg><div id="nodes"></div></div>
+    <div class="zoom">
+      <button class="icon" id="zOut">−</button>
+      <button class="icon" id="zFit" title="Centralizar">◎</button>
+      <button class="icon" id="zIn">+</button>
+    </div>
+    <div class="hint">Duplo clique: editar · Tab: novo ramo · Enter: irmão · Del: excluir · arraste o fundo para mover</div>
+  </section>
+
+  <!-- DIREITA -->
+  <aside id="right">
+    <div class="tabs" data-side="right">
+      <button class="tab on" data-pane="metrics">Métricas</button>
+      <button class="tab" data-pane="phases">Fases</button>
+      <button class="tab" data-pane="goals">Metas</button>
+      <button class="tab" data-pane="notes">Notas</button>
+    </div>
+    <div class="pane on" id="pane-metrics"></div>
+    <div class="pane" id="pane-phases"></div>
+    <div class="pane" id="pane-goals"></div>
+    <div class="pane" id="pane-notes"></div>
+  </aside>
+</main>
+</div>
+
+<nav class="mobnav">
+  <button data-mob="left">📁<span>Gestão</span></button>
+  <button data-mob="map" class="on">🧠<span>Mapa</span></button>
+  <button data-mob="right">📈<span>Métricas</span></button>
+  <button data-mob="menu">⋯<span>Backup</span></button>
+</nav>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<input type="file" id="fileInput" multiple hidden>
+<input type="file" id="importInput" accept=".json" hidden>
+
+<script src="/programa/app.js"></script>
+</body>
+</html>
